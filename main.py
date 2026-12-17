@@ -1,5 +1,5 @@
 import os
-from math import gcd, isqrt
+from math import cbrt, gcd, isqrt
 
 SMALL_PRIMES = (
     3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71,
@@ -49,8 +49,16 @@ def _pollard_brent(n, _gcd=gcd):
         g = 1
         while g == 1:
             x = y
-            if r >= 16:
-                for _ in range(r >> 4):
+            if r >= 32:
+                for _ in range(r >> 5):
+                    y = (y * y + c) % n; y = (y * y + c) % n
+                    y = (y * y + c) % n; y = (y * y + c) % n
+                    y = (y * y + c) % n; y = (y * y + c) % n
+                    y = (y * y + c) % n; y = (y * y + c) % n
+                    y = (y * y + c) % n; y = (y * y + c) % n
+                    y = (y * y + c) % n; y = (y * y + c) % n
+                    y = (y * y + c) % n; y = (y * y + c) % n
+                    y = (y * y + c) % n; y = (y * y + c) % n
                     y = (y * y + c) % n; y = (y * y + c) % n
                     y = (y * y + c) % n; y = (y * y + c) % n
                     y = (y * y + c) % n; y = (y * y + c) % n
@@ -62,24 +70,31 @@ def _pollard_brent(n, _gcd=gcd):
             else:
                 for _ in range(r):
                     y = (y * y + c) % n
-            k = 0
-            while k < r and g == 1:
-                ys = y
-                lim = 128 if r - k > 128 else r - k
-                q = 1
-                if lim == 128:
-                    for _ in range(32):
+            if r >= 64:
+                for _ in range(r >> 6):
+                    ys = y
+                    q = 1
+                    for _ in range(8):
                         y = (y * y + c) % n; d1 = x - y
                         y = (y * y + c) % n; d2 = x - y
                         y = (y * y + c) % n; d3 = x - y
                         y = (y * y + c) % n
                         q = (q * ((d1 * d2) * (d3 * (x - y)))) % n
-                else:
-                    for _ in range(lim):
+                        y = (y * y + c) % n; d1 = x - y
+                        y = (y * y + c) % n; d2 = x - y
+                        y = (y * y + c) % n; d3 = x - y
                         y = (y * y + c) % n
-                        q = (q * (x - y)) % n
+                        q = (q * ((d1 * d2) * (d3 * (x - y)))) % n
+                    g = _gcd(q, n)
+                    if g != 1:
+                        break
+            else:
+                ys = y
+                q = 1
+                for _ in range(r):
+                    y = (y * y + c) % n
+                    q = (q * (x - y)) % n
                 g = _gcd(q, n)
-                k += lim
             r <<= 1
         if g == n:
             g = 1
@@ -95,6 +110,7 @@ def factor(
     n,
     _gcd=gcd,
     _isqrt=isqrt,
+    _cbrt=cbrt,
     _primes=SMALL_PRIMES,
     _prod=PROD_SMALL,
     _mr=_is_prime,
@@ -144,6 +160,11 @@ def factor(
             if _mr(v):
                 factors.extend([v] * mult)
                 continue
+            if v >= 1027243729:
+                c3 = round(_cbrt(v))
+                if c3 * c3 * c3 == v:
+                    stack.append((c3, mult * 3))
+                    continue
             a = r + 1
             d2 = a * a - v
             b = _isqrt(d2)
